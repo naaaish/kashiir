@@ -841,16 +841,16 @@
                 @php
                     // Ganti $menus dengan data dari controller, contoh dummy di bawah ini
                     $menus = $menus ?? collect([
-                        ['id' => 1, 'nama' => 'Nasi Putih', 'kategori' => 'nasi', 'harga' => 5000],
-                        ['id' => 2, 'nama' => 'Nasi Uduk', 'kategori' => 'nasi', 'harga' => 7000],
-                        ['id' => 3, 'nama' => 'Ayam Goreng', 'kategori' => 'lauk', 'harga' => 12000],
-                        ['id' => 4, 'nama' => 'Tempe Orek', 'kategori' => 'lauk', 'harga' => 5000],
-                        ['id' => 5, 'nama' => 'Tahu Goreng', 'kategori' => 'lauk', 'harga' => 4000],
-                        ['id' => 6, 'nama' => 'Sayur Asem', 'kategori' => 'lauk', 'harga' => 6000],
-                        ['id' => 7, 'nama' => 'Es Teh Manis', 'kategori' => 'minuman', 'harga' => 4000],
-                        ['id' => 8, 'nama' => 'Es Jeruk', 'kategori' => 'minuman', 'harga' => 5000],
-                        ['id' => 9, 'nama' => 'Teh Hangat', 'kategori' => 'minuman', 'harga' => 3000],
-                        ['id' => 10, 'nama' => 'Ikan Goreng', 'kategori' => 'lauk', 'harga' => 13000],
+                        ['id' => 'M1', 'nama' => 'Nasi Putih', 'kategori' => 'nasi', 'harga' => 5000],
+                        ['id' => 'M2', 'nama' => 'Nasi Uduk', 'kategori' => 'nasi', 'harga' => 7000],
+                        ['id' => 'M3', 'nama' => 'Ayam Goreng', 'kategori' => 'lauk', 'harga' => 12000],
+                        ['id' => 'M4', 'nama' => 'Tempe Orek', 'kategori' => 'lauk', 'harga' => 5000],
+                        ['id' => 'M5', 'nama' => 'Tahu Goreng', 'kategori' => 'lauk', 'harga' => 4000],
+                        ['id' => 'M6', 'nama' => 'Sayur Asem', 'kategori' => 'lauk', 'harga' => 6000],
+                        ['id' => 'M7', 'nama' => 'Es Teh Manis', 'kategori' => 'minuman', 'harga' => 4000],
+                        ['id' => 'M8', 'nama' => 'Es Jeruk', 'kategori' => 'minuman', 'harga' => 5000],
+                        ['id' => 'M9', 'nama' => 'Teh Hangat', 'kategori' => 'minuman', 'harga' => 3000],
+                        ['id' => 'M10', 'nama' => 'Ikan Goreng', 'kategori' => 'lauk', 'harga' => 13000],
                     ]);
 
                     $ikonKategori = ['nasi' => 'bowl-food', 'lauk' => 'cooking-pot', 'minuman' => 'coffee'];
@@ -875,8 +875,9 @@
                             <div class="kategori-label">{{ $menu['kategori'] }}</div>
                             <div class="nama">{{ $menu['nama'] }}</div>
                             <div class="harga">Rp{{ number_format($menu['harga'], 0, ',', '.') }}</div>
+                            {{-- ID STRING: id dibungkus kutip agar M17 tidak dibaca sebagai variabel JS --}}
                             <button type="button" class="btn-tambah"
-                                    onclick="tambahPesanan({{ $menu['id'] }}, '{{ addslashes($menu['nama']) }}', {{ $menu['harga'] }}, '{{ $ikon }}', '{{ $gambar }}')">
+                                    onclick="tambahPesanan('{{ $menu['id'] }}', '{{ addslashes($menu['nama']) }}', {{ $menu['harga'] }}, '{{ $ikon }}', '{{ $gambar }}')">
                                 <svg class="ic"><use href="#r-plus"/></svg> Tambah
                             </button>
                         </div>
@@ -1063,6 +1064,7 @@
                 container.innerHTML = ids.map(id => {
                     const item = pesanan[id];
                     const subtotalItem = item.harga * item.qty;
+                    // ID STRING: id dibungkus kutip pada ketiga onclick di bawah
                     return `
                         <div class="item-pesanan">
                             <div class="item-thumb">${item.gambar
@@ -1071,13 +1073,13 @@
                             <div class="item-tengah">
                                 <div class="nama-item">${item.nama}</div>
                                 <div class="qty-control">
-                                    <button type="button" onclick="ubahQty(${id}, -1)" aria-label="Kurangi"><svg class="ic"><use href="#r-minus"/></svg></button>
+                                    <button type="button" onclick="ubahQty('${id}', -1)" aria-label="Kurangi"><svg class="ic"><use href="#r-minus"/></svg></button>
                                     <span>${item.qty}</span>
-                                    <button type="button" onclick="ubahQty(${id}, 1)" aria-label="Tambah"><svg class="ic"><use href="#r-plus"/></svg></button>
+                                    <button type="button" onclick="ubahQty('${id}', 1)" aria-label="Tambah"><svg class="ic"><use href="#r-plus"/></svg></button>
                                 </div>
                             </div>
                             <div class="kanan">
-                                <button type="button" class="hapus-link" onclick="hapusPesanan(${id})" aria-label="Hapus"><svg class="ic"><use href="#r-trash"/></svg> Hapus</button>
+                                <button type="button" class="hapus-link" onclick="hapusPesanan('${id}')" aria-label="Hapus"><svg class="ic"><use href="#r-trash"/></svg> Hapus</button>
                                 <div class="item-harga">${formatRupiah(subtotalItem)}</div>
                             </div>
                         </div>
@@ -1193,7 +1195,7 @@
 
             try {
                 const items = ids.map(id => ({
-                    menu_id: Number(id),
+                    menu_id: id, // ID STRING: tidak lagi Number(id)
                     qty: pesanan[id].qty
                 }));
 
