@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#4A2E1B">
+
+    <title>Koneksi Terputus - POS Ramesan</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #F8F5EE;
+            color: #4A2E1B;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 24px;
+            text-align: center;
+        }
+
+        .container {
+            max-width: 380px;
+        }
+
+        .icon {
+            font-size: 64px;
+            margin-bottom: 20px;
+        }
+
+        h2 {
+            margin-bottom: 12px;
+        }
+
+        p {
+            color: #6F422A;
+            line-height: 1.6;
+            margin-bottom: 24px;
+        }
+
+        button {
+            background: #4A2E1B;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="icon">📡</div>
+
+        <h2>Koneksi Internet Terputus</h2>
+
+        <p>
+            Aplikasi POS Ramesan sedang tidak dapat
+            terhubung ke server. Silakan periksa
+            koneksi internet dan coba kembali.
+        </p>
+
+        <button onclick="window.location.reload()">
+            Coba Hubungkan Kembali
+        </button>
+    </div>
+</body>
+</html>
