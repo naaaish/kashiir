@@ -31,7 +31,7 @@ class KasirController extends Controller
             'items' => ['required', 'array', 'min:1'],
             'items.*.menu_id' => [
                 'required',
-                'integer',
+                'string', // ID STRING: sebelumnya 'integer'
                 'distinct',
                 'exists:menus,id',
             ],
@@ -117,8 +117,9 @@ class KasirController extends Controller
 
     public function struk(Transaksi $transaksi)
     {
+        // ID STRING: sebelumnya (int) === (int), yang membuat semua id 'USxx' dianggap 0
         abort_unless(
-            (int) $transaksi->kasir_id === (int) Auth::id(),
+            (string) $transaksi->kasir_id === (string) Auth::id(),
             403
         );
 

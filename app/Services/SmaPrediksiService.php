@@ -44,7 +44,7 @@ class SmaPrediksiService
      * Jumlah terjual per tanggal untuk satu menu (rentang inklusif),
      * bentuk ['Y-m-d' => qty]. Hari tanpa penjualan bernilai 0.
      */
-    public function penjualanHarian(int $menuId, Carbon $dari, Carbon $sampai): array
+    public function penjualanHarian(string $menuId, Carbon $dari, Carbon $sampai): array // ID STRING: sebelumnya int
     {
         $hasil = [];
 
@@ -73,7 +73,7 @@ class SmaPrediksiService
     /**
      * Jumlah hari riwayat penjualan menu, dari penjualan pertama sampai $sampai.
      */
-    public function hariData(int $menuId, Carbon $sampai): int
+    public function hariData(string $menuId, Carbon $sampai): int // ID STRING: sebelumnya int
     {
         $pertama = Transaksi::whereHas('items', fn ($q) => $q->where('menu_id', $menuId))
             ->min('created_at');
@@ -95,7 +95,7 @@ class SmaPrediksiService
     /**
      * Apakah riwayat menu cukup (>= 7 hari) untuk memprediksi tanggal target.
      */
-    public function cukup(int $menuId, Carbon $target): bool
+    public function cukup(string $menuId, Carbon $target): bool // ID STRING: sebelumnya int
     {
         $akhirJendela = $target->copy()->subDay()->startOfDay();
 
@@ -105,7 +105,7 @@ class SmaPrediksiService
     /**
      * Prediksi SMA untuk tanggal target, atau null jika data belum cukup.
      */
-    public function sma(int $menuId, Carbon $target): ?float
+    public function sma(string $menuId, Carbon $target): ?float // ID STRING: sebelumnya int
     {
         if (! $this->cukup($menuId, $target)) {
             return null;
