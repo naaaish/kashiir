@@ -106,40 +106,75 @@ class OwnerController extends Controller
         return view('owner.prediksi');
     }
     
+
+
     public function dataPrediksi(SmaPrediksiService $sma)
     {
         $hariIni = today();
         $besok = today()->addDay();
-    
-        // Hanya menu lauk, sesuai ruang lingkup prediksi.
+
         $lauk = Menu::where('kategori', 'lauk')
             ->orderBy('nama')
             ->get(['id', 'nama']);
-    
-        $aktual = $sma->aktualHariIni();
-    
-        // Prediksi hari ini: nilai tersimpan (tetap sepanjang hari).
+
+        // Hitung dan simpan prediksi hari ini.
+        foreach ($lauk as $menu) {
+            if (! $sma->cukup($menu->id, $hariIni)) {
+                continue;
+            }
+
+            $nilaiPrediksi = $sma->sma($menu->id, $hariIni);
+
+            if ($nilaiPrediksi === null) {
+                continue;
+            }
+
+            Prediksi::updateOrCreate(
+                [
+                    'menu_id' => $menu->id,
+                    'tanggal' => $hariIni->toDateString(),
+                ],
+                [
+                    'jumlah_prediksi' => (int) round($nilaiPrediksi),
+                ]
+            );
+        }
+
+        // Ambil prediksi hari ini yang sudah disimpan.
         $tersimpan = Prediksi::whereDate('tanggal', $hariIni)
             ->pluck('jumlah_prediksi', 'menu_id');
-    
+
+        $aktual = $sma->aktualHariIni();
+
         return response()->json([
             'tanggal'    => $hariIni->format('d/m/Y'),
             'diperbarui' => now()->format('H:i:s'),
-            'menu'       => $lauk->map(function ($menu) use ($sma, $aktual, $tersimpan, $hariIni, $besok) {
-                // Prediksi besok: dihitung ulang tiap permintaan, ikut bergerak
-                // mengikuti penjualan hari ini.
+
+            'menu' => $lauk->map(function ($menu) use (
+                $sma, $aktual, $tersimpan, $hariIni, $besok
+            ) {
+                // Prediksi besok dihitung ulang mengikuti penjualan hari ini.
                 $prediksiBesok = $sma->sma($menu->id, $besok);
-    
+
                 return [
-                    'nama'              => $menu->nama,
-                    'prediksi_hari_ini' => $tersimpan->has($menu->id) ? (int) $tersimpan[$menu->id] : null,
-                    'cukup_hari_ini'    => $sma->cukup($menu->id, $hariIni),
-                    'aktual'            => (int) ($aktual[$menu->id] ?? 0),
-                    'prediksi_besok'    => $prediksiBesok === null ? null : (int) round($prediksiBesok),
+                    'nama' => $menu->nama,
+
+                    'prediksi_hari_ini' => $tersimpan->has($menu->id)
+                        ? (int) $tersimpan[$menu->id]
+                        : null,
+
+                    'cukup_hari_ini' => $sma->cukup($menu->id, $hariIni),
+
+                    'aktual' => (int) ($aktual[$menu->id] ?? 0),
+
+                    'prediksi_besok' => $prediksiBesok === null
+                        ? null
+                        : (int) round($prediksiBesok),
                 ];
             })->values(),
         ]);
     }
+
 
     public function importTransaksi(Request $request)
     {
@@ -237,39 +272,46 @@ class OwnerController extends Controller
         return back()->with('info', count($perTanggal) . ' hari transaksi berhasil diimpor.');
     }
     
-    public function dataGrafik()
+
+    public function dataGrafik(SmaPrediksiService $sma)
     {
         $hariIni = today();
-    
+
         // Menu lauk saja.
         $lauk = Menu::where('kategori', 'lauk')
             ->orderBy('nama')
             ->get(['id', 'nama']);
-    
-        // Jumlah terjual hari ini per menu (dari transaksi yang sudah tersimpan).
+
+        // Jumlah penjualan aktual hari ini.
         $aktual = [];
-    
+
         Transaksi::with('items')
             ->whereDate('created_at', $hariIni)
             ->get()
             ->each(function ($transaksi) use (&$aktual) {
                 foreach ($transaksi->items as $item) {
-                    $aktual[$item->menu_id] = ($aktual[$item->menu_id] ?? 0) + (int) $item->qty;
+                    $aktual[$item->menu_id] =
+                        ($aktual[$item->menu_id] ?? 0) + (int) $item->qty;
                 }
             });
-    
-        // Prediksi hari ini (hasil perhitungan sebelumnya, nilainya tetap sepanjang hari).
-        $prediksi = Prediksi::whereDate('tanggal', $hariIni)
-            ->pluck('jumlah_prediksi', 'menu_id');
-    
+
         return response()->json([
             'tanggal'    => $hariIni->format('d/m/Y'),
             'diperbarui' => now()->format('H:i:s'),
-            'menu'       => $lauk->map(fn ($menu) => [
-                'nama'     => $menu->nama,
-                'aktual'   => (int) ($aktual[$menu->id] ?? 0),
-                'prediksi' => $prediksi->has($menu->id) ? (int) $prediksi[$menu->id] : null,
-            ])->values(),
+            'menu'       => $lauk->map(function ($menu) use ($aktual, $sma, $hariIni) {
+
+                // Prediksi hari ini dihitung dari tujuh hari sebelumnya.
+                $nilaiPrediksi = $sma->sma($menu->id, $hariIni);
+
+                return [
+                    'nama'     => $menu->nama,
+                    'aktual'   => (int) ($aktual[$menu->id] ?? 0),
+                    'prediksi' => $nilaiPrediksi === null
+                        ? null
+                        : (int) round($nilaiPrediksi),
+                ];
+            })->values(),
         ]);
     }
+
 }
