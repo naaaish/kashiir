@@ -905,7 +905,7 @@
                 </div>
                 <p class="alamat">
                     Warung Makan Ramesan<br>
-                    Jl. Kalisapu Kec. Gunung Jati, Kabupaten Cirebon, Jawa Barat, 45151
+                    Gunung Jati, Kabupaten Cirebon, Jawa Barat, 45151
                 </p>
 
                 <div id="daftar-pesanan">
@@ -1147,15 +1147,11 @@
                 parseInt(inputUang.value.replace(/\D/g, ''), 10) || 0;
 
             if (ids.length === 0 || total <= 0) {
-                await Swal.fire({
-                    icon: 'success',
-                    title: 'Transaksi Berhasil!',
-                    text: 'Transaksi berhasil disimpan.',
-                    confirmButtonText: 'Lihat Struk',
-                    confirmButtonColor: '#7a4a35',
-                    background: '#fbf8f6',
-                    color: '#2a2220',
-                    allowOutsideClick: false
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Belum ada pesanan',
+                    text: 'Tambahkan menu ke pesanan terlebih dahulu.',
+                    confirmButtonColor: '#7a4a35'
                 });
                 return;
             }

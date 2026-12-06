@@ -183,6 +183,8 @@ class OwnerController extends Controller
         ], [
             'file.required' => 'File CSV wajib dipilih.',
             'file.mimes'    => 'File harus berformat CSV.',
+            'file.max'      => 'Ukuran file maksimal 2MB.',
+            'file.file'     => 'File tidak valid.',
         ]);
 
         $handle = fopen($request->file('file')->getRealPath(), 'r');

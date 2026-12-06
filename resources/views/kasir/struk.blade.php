@@ -226,7 +226,7 @@
                     <h1 class="nama-toko">WARUNG MAKAN RAMESAN</h1>
 
                     <p class="info-toko">
-                        Jl. Kalisapu Kec. Gunung Jati
+                        Gunung Jati
                         Kabupaten Cirebon, Jawa Barat, 45151
                     </p>
 
