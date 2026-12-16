@@ -260,20 +260,37 @@ class OwnerController extends Controller
         $tanggalAkhir = Carbon::parse(max(array_keys($perTanggal)));
 
         $targetAwal = $tanggalAwal->copy()->addDay();
-        $targetAkhir = $tanggalAkhir->copy()->addDays(7);
+
+        $targetAkhir = $tanggalAkhir->copy()
+            ->addDays(7)
+            ->min(today()->addDay());
 
         // Hitung ulang prediksi setelah transaksi berhasil disimpan.
-        Artisan::call('prediksi:hitung-harian', [
-            '--dari' => $targetAwal->toDateString(),
-            '--sampai' => $targetAkhir->toDateString(),
-        ]);
+        try {
+            $status = Artisan::call('prediksi:hitung-harian', [
+                '--dari' => $targetAwal->toDateString(),
+                '--sampai' => $targetAkhir->toDateString(),
+            ]);
+
+            if ($status !== 0) {
+                return back()->withErrors([
+                    'file' => 'Impor berhasil, tetapi prediksi gagal diperbarui.'
+                ]);
+            }
+
+        } catch (\Throwable $e) {
+            report($e);
+
+            return back()->withErrors([
+                'file' => 'Impor berhasil, tetapi prediksi gagal diperbarui.'
+            ]);
+        }
 
         return back()->with(
             'info',
-            count($perTanggal) . ' hari transaksi berhasil diimpor. Prediksi untuk tanggal yang terdampak telah diperbarui.'
+            count($perTanggal) . ' hari transaksi berhasil diimpor.'
         );
 
-        return back()->with('info', count($perTanggal) . ' hari transaksi berhasil diimpor.');
     }
     
 

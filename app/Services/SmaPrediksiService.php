@@ -95,13 +95,21 @@ class SmaPrediksiService
     /**
      * Apakah riwayat menu cukup (>= 7 hari) untuk memprediksi tanggal target.
      */
-    public function cukup(string $menuId, Carbon $target): bool // ID STRING: sebelumnya int
+    public function cukup(string $menuId, Carbon $target): bool
     {
-        $akhirJendela = $target->copy()->subDay()->startOfDay();
+        if ($target->copy()->startOfDay()->gt(today()->addDay())) {
+            return false;
+        }
 
-        return $this->hariData($menuId, $akhirJendela) >= self::PERIODE;
+        $akhirJendela = $target->copy()
+            ->subDay()
+            ->startOfDay();
+
+        return $this->hariData(
+            $menuId,
+            $akhirJendela
+        ) >= self::PERIODE;
     }
-
     /**
      * Prediksi SMA untuk tanggal target, atau null jika data belum cukup.
      */
@@ -112,9 +120,15 @@ class SmaPrediksiService
         }
 
         $akhir = $target->copy()->subDay()->startOfDay();
-        $awal = $akhir->copy()->subDays(self::PERIODE - 1);
 
-        $harian = $this->penjualanHarian($menuId, $awal, $akhir);
+        $awal = $akhir->copy()
+            ->subDays(self::PERIODE - 1);
+
+        $harian = $this->penjualanHarian(
+            $menuId,
+            $awal,
+            $akhir
+        );
 
         return array_sum($harian) / self::PERIODE;
     }

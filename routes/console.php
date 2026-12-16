@@ -2,7 +2,7 @@
 
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
-use Illuminate\SUpport\Facades\Schedule;
+use Illuminate\Support\Facades\Schedule;
 
 
 Artisan::command('inspire', function () {
