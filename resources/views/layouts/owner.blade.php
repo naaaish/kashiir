@@ -458,13 +458,16 @@
 
             @yield('header')
 
-            {{-- NOTIFIKASI --}}
+        {{-- NOTIFIKASI --}}
+        {{-- Halaman prediksi menampilkan pesan info/sukses di view-nya sendiri --}}
+        @unless (request()->routeIs('owner.prediksi.*'))
             @if (session('success') || session('info'))
                 <div class="notif">
                     <svg class="ic"><use href="#info"/></svg>
                     <div>{{ session('success') ?? session('info') }}</div>
                 </div>
             @endif
+        @endunless
 
             @if ($errors->any())
                 <div class="notif error">

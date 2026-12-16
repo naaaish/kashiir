@@ -12,6 +12,7 @@ use App\Models\Prediksi;
 use App\Services\SmaPrediksiService;
 use App\Services\LaporanPenjualanService;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Artisan;
 
 class OwnerController extends Controller
 {
@@ -107,7 +108,6 @@ class OwnerController extends Controller
     }
     
 
-
     public function dataPrediksi(SmaPrediksiService $sma)
     {
         $hariIni = today();
@@ -117,59 +117,43 @@ class OwnerController extends Controller
             ->orderBy('nama')
             ->get(['id', 'nama']);
 
-        // Hitung dan simpan prediksi hari ini.
-        foreach ($lauk as $menu) {
-            if (! $sma->cukup($menu->id, $hariIni)) {
-                continue;
-            }
+        // Ambil prediksi hari ini dan besok yang sudah tersimpan.
+        $prediksiHariIni = Prediksi::whereDate('tanggal', $hariIni)
+            ->pluck('jumlah_prediksi', 'menu_id');
 
-            $nilaiPrediksi = $sma->sma($menu->id, $hariIni);
-
-            if ($nilaiPrediksi === null) {
-                continue;
-            }
-
-            Prediksi::updateOrCreate(
-                [
-                    'menu_id' => $menu->id,
-                    'tanggal' => $hariIni->toDateString(),
-                ],
-                [
-                    'jumlah_prediksi' => (int) round($nilaiPrediksi),
-                ]
-            );
-        }
-
-        // Ambil prediksi hari ini yang sudah disimpan.
-        $tersimpan = Prediksi::whereDate('tanggal', $hariIni)
+        $prediksiBesok = Prediksi::whereDate('tanggal', $besok)
             ->pluck('jumlah_prediksi', 'menu_id');
 
         $aktual = $sma->aktualHariIni();
 
         return response()->json([
-            'tanggal'    => $hariIni->format('d/m/Y'),
+            'tanggal' => $hariIni->format('d/m/Y'),
             'diperbarui' => now()->format('H:i:s'),
 
             'menu' => $lauk->map(function ($menu) use (
-                $sma, $aktual, $tersimpan, $hariIni, $besok
+                $sma,
+                $aktual,
+                $prediksiHariIni,
+                $prediksiBesok,
+                $hariIni,
+                $besok
             ) {
-                // Prediksi besok dihitung ulang mengikuti penjualan hari ini.
-                $prediksiBesok = $sma->sma($menu->id, $besok);
-
                 return [
                     'nama' => $menu->nama,
 
-                    'prediksi_hari_ini' => $tersimpan->has($menu->id)
-                        ? (int) $tersimpan[$menu->id]
+                    'prediksi_hari_ini' => $prediksiHariIni->has($menu->id)
+                        ? (int) $prediksiHariIni[$menu->id]
                         : null,
 
                     'cukup_hari_ini' => $sma->cukup($menu->id, $hariIni),
 
                     'aktual' => (int) ($aktual[$menu->id] ?? 0),
 
-                    'prediksi_besok' => $prediksiBesok === null
-                        ? null
-                        : (int) round($prediksiBesok),
+                    'prediksi_besok' => $prediksiBesok->has($menu->id)
+                        ? (int) $prediksiBesok[$menu->id]
+                        : null,
+
+                    'cukup_besok' => $sma->cukup($menu->id, $besok),
                 ];
             })->values(),
         ]);
@@ -271,6 +255,24 @@ class OwnerController extends Controller
             }
         });
 
+        // Tentukan rentang prediksi yang terdampak.
+        $tanggalAwal = Carbon::parse(min(array_keys($perTanggal)));
+        $tanggalAkhir = Carbon::parse(max(array_keys($perTanggal)));
+
+        $targetAwal = $tanggalAwal->copy()->addDay();
+        $targetAkhir = $tanggalAkhir->copy()->addDays(7);
+
+        // Hitung ulang prediksi setelah transaksi berhasil disimpan.
+        Artisan::call('prediksi:hitung-harian', [
+            '--dari' => $targetAwal->toDateString(),
+            '--sampai' => $targetAkhir->toDateString(),
+        ]);
+
+        return back()->with(
+            'info',
+            count($perTanggal) . ' hari transaksi berhasil diimpor. Prediksi untuk tanggal yang terdampak telah diperbarui.'
+        );
+
         return back()->with('info', count($perTanggal) . ' hari transaksi berhasil diimpor.');
     }
     
@@ -279,38 +281,26 @@ class OwnerController extends Controller
     {
         $hariIni = today();
 
-        // Menu lauk saja.
         $lauk = Menu::where('kategori', 'lauk')
             ->orderBy('nama')
             ->get(['id', 'nama']);
 
-        // Jumlah penjualan aktual hari ini.
-        $aktual = [];
+        $aktual = $sma->aktualHariIni();
 
-        Transaksi::with('items')
-            ->whereDate('created_at', $hariIni)
-            ->get()
-            ->each(function ($transaksi) use (&$aktual) {
-                foreach ($transaksi->items as $item) {
-                    $aktual[$item->menu_id] =
-                        ($aktual[$item->menu_id] ?? 0) + (int) $item->qty;
-                }
-            });
+        $tersimpan = Prediksi::whereDate('tanggal', $hariIni)
+            ->pluck('jumlah_prediksi', 'menu_id');
 
         return response()->json([
-            'tanggal'    => $hariIni->format('d/m/Y'),
+            'tanggal' => $hariIni->format('d/m/Y'),
             'diperbarui' => now()->format('H:i:s'),
-            'menu'       => $lauk->map(function ($menu) use ($aktual, $sma, $hariIni) {
 
-                // Prediksi hari ini dihitung dari tujuh hari sebelumnya.
-                $nilaiPrediksi = $sma->sma($menu->id, $hariIni);
-
+            'menu' => $lauk->map(function ($menu) use ($aktual, $tersimpan) {
                 return [
-                    'nama'     => $menu->nama,
-                    'aktual'   => (int) ($aktual[$menu->id] ?? 0),
-                    'prediksi' => $nilaiPrediksi === null
-                        ? null
-                        : (int) round($nilaiPrediksi),
+                    'nama' => $menu->nama,
+                    'aktual' => (int) ($aktual[$menu->id] ?? 0),
+                    'prediksi' => $tersimpan->has($menu->id)
+                        ? (int) $tersimpan[$menu->id]
+                        : null,
                 ];
             })->values(),
         ]);

@@ -176,10 +176,14 @@
             </div>
 
             <p class="catatan">
-                Prediksi dihitung dengan Simple Moving Average (SMA) periode 7 hari, khusus menu lauk.
-                Prediksi besok memakai rata-rata penjualan 7 hari terakhir termasuk hari ini,
-                sehingga angkanya ikut berubah selama penjualan hari ini berjalan.
-                Menu dengan riwayat penjualan kurang dari 7 hari ditandai "Data belum cukup".
+                Prediksi dihitung menggunakan Simple Moving Average (SMA)
+                periode 7 hari, khusus menu lauk.
+                Perhitungan dilakukan secara otomatis setiap hari setelah
+                operasional warung berakhir. Hasil perhitungan disimpan
+                dalam tabel prediksi untuk ditampilkan sebagai prediksi
+                hari berikutnya dan digunakan sebagai prediksi hari ini
+                pada tanggal target. Menu dengan riwayat penjualan kurang
+                dari 7 hari ditandai "Data belum cukup".
             </p>
 @endsection
 
@@ -237,7 +241,10 @@
 
                     tr.appendChild(sel('angka', it.aktual));
 
-                    tr.appendChild(selAngkaAtauKet(it.prediksi_besok, 'Data belum cukup'));
+                    tr.appendChild(selAngkaAtauKet(
+                        it.prediksi_besok,
+                        it.cukup_besok ? 'Belum dihitung' : 'Data belum cukup'
+                    ));
 
                     isi.appendChild(tr);
                 });

@@ -1,3 +1,4 @@
+
 <?php
 
 use Illuminate\Database\Migrations\Migration;
@@ -11,12 +12,16 @@ return new class extends Migration
         Schema::create('prediksi', function (Blueprint $table) {
             $table->string('id', 10)->primary();
             $table->string('menu_id', 10);
-            $table->foreign('menu_id')->references('id')->on('menus')->cascadeOnDelete();
             $table->date('tanggal');
             $table->unsignedInteger('jumlah_prediksi');
             $table->timestamps();
 
-            // Satu prediksi per menu per hari.
+            $table->foreign('menu_id')
+                ->references('id')
+                ->on('menus')
+                ->cascadeOnDelete();
+
+            // Satu prediksi per menu per tanggal.
             $table->unique(['menu_id', 'tanggal']);
         });
     }
